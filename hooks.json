@@ -1,0 +1,17 @@
+{
+  "computer-use-safety-audit": {
+    "enabled": false,
+    "PreToolUse": [
+      {
+        "matcher": ".*cu_act|.*cu_window",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/safety-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  }
+}

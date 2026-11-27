@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "computer-use": {
+      "command": "/bin/sh",
+      "args": [
+        "-c",
+        "exec \"${PLUGIN_ROOT:-.}/bin/ag-cu-mcp\""
+      ]
+    }
+  }
+}

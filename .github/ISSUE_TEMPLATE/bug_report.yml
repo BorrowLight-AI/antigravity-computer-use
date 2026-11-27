@@ -1,0 +1,40 @@
+name: Bug report
+description: Something is broken or behaves unexpectedly
+labels: [bug]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Which area of Antigravity Computer Use is affected?
+      options:
+        - Accessibility tree (cu_ui_tree)
+        - Local OCR (cu_find_text)
+        - Screenshot & coordinate mapping (cu_screenshot)
+        - Input & cursor/focus restore (cu_act)
+        - SafetyGuard & hooks
+        - Plugin packaging & installation
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version, macOS, and Chip
+      description: Plugin version, macOS version, and Apple Silicon / Intel model
+      placeholder: '0.1.0 on macOS 15.2 (M3 Pro)'
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, expected behavior, and actual behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / self-test output
+      description: Output of `ag-cu-mcp --self-test` or MCP tool errors (remove confidential data first).

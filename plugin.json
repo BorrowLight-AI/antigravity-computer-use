@@ -1,0 +1,12 @@
+{
+  "name": "computer-use",
+  "displayName": "Computer Use (Native Desktop)",
+  "version": "0.1.0",
+  "description": "Ultra-fast, zero-dependency native desktop computer use MCP plugin with Accessibility tree, local OCR, coordinate-grid capture, user-yield, and AI virtual cursor (macOS; Windows planned).",
+  "author": "Antigravity Computer Use Contributors",
+  "suggestedPrompts": [
+    "Inspect the active window UI tree and summarize interactive controls",
+    "Find and click a specific button in an open desktop application",
+    "Check Computer Use desktop permissions, displays, and user-yield status"
+  ]
+}

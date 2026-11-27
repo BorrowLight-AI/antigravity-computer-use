@@ -1,0 +1,101 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: macos-15
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run tests and package Universal2 archives
+        id: meta
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          swift run ag-cu-tests
+          ./scripts/smoke-mcp.sh || true
+          ./scripts/package.sh --tag "$RELEASE_TAG" --out-dir out/release
+          VERSION="$(jq -r '.version' plugin.json)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          if-no-files-found: error
+          path: |
+            out/release/*.tar.gz
+            out/release/*.zip
+            out/release/SHA256SUMS
+
+  verify-bundle:
+    needs: package
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: out/download
+
+      - name: Verify checksums, space-safe extraction, and MCP smoke
+        env:
+          RELEASE_VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          (cd out/download && shasum -a 256 -c SHA256SUMS)
+          mkdir -p "out/Tar with spaces" "out/Zip with spaces"
+          tar -xzf "out/download/antigravity-computer-use-${RELEASE_VERSION}-macos-universal.tar.gz" -C "out/Tar with spaces"
+          ditto -x -k "out/download/antigravity-computer-use-${RELEASE_VERSION}-macos-universal.zip" "out/Zip with spaces"
+
+          TAR_BUNDLE="out/Tar with spaces/antigravity-computer-use-${RELEASE_VERSION}-macos-universal"
+          ZIP_BUNDLE="out/Zip with spaces/antigravity-computer-use-${RELEASE_VERSION}-macos-universal"
+
+          "$TAR_BUNDLE/install.sh" --check
+          "$ZIP_BUNDLE/install.sh" --check
+          "$TAR_BUNDLE/install.sh" --plugin-dir "$RUNNER_TEMP/installed plugin/computer-use"
+          INSTALLED_BIN="$(jq -r '.mcpServers["computer-use"].command' "$RUNNER_TEMP/installed plugin/computer-use/mcp_config.json")"
+          ./scripts/smoke-mcp.sh --bin "$INSTALLED_BIN" --expected-version "$RELEASE_VERSION"
+
+  publish:
+    needs: [package, verify-bundle]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_VERSION: ${{ needs.package.outputs.version }}
+        run: |
+          flags=()
+          if [[ "$RELEASE_VERSION" == *-* ]]; then
+            flags+=(--prerelease)
+          fi
+          gh release create "$RELEASE_TAG" release-assets/* \
+            --verify-tag \
+            --title "Antigravity Computer Use $RELEASE_VERSION" \
+            --generate-notes \
+            "${flags[@]}"

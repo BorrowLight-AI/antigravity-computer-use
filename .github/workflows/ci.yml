@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate JSON manifests and version alignment
+        run: |
+          jq empty plugin.json mcp_config.json hooks.json
+          PLUGIN_VER="$(jq -r '.version' plugin.json)"
+          echo "plugin.json version: $PLUGIN_VER"
+          grep -q "ag-cu-mcp $PLUGIN_VER" Sources/ag-cu-mcp/main.swift
+          grep -q "\"$PLUGIN_VER\"" Sources/CuCore/MCPServer.swift
+
+      - name: Run zero-XCTest TDD suite
+        run: swift run ag-cu-tests
+
+      - name: Build Universal2 release binary
+        run: ./scripts/build.sh --universal
+
+      - name: Run MCP stdio smoke tests
+        run: ./scripts/smoke-mcp.sh
+
+      - name: Package release archive and verify installer
+        run: |
+          ./scripts/package.sh --out-dir out/dist
+          (cd out/dist && shasum -a 256 -c SHA256SUMS)
+          mkdir -p "out/extract with spaces"
+          tar -xzf out/dist/*.tar.gz -C "out/extract with spaces"
+          BUNDLE_DIR="$(find "out/extract with spaces" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+          "$BUNDLE_DIR/install.sh" --check
+          "$BUNDLE_DIR/install.sh" --plugin-dir "$RUNNER_TEMP/plugin test/computer-use"
+          INSTALLED_BIN="$(jq -r '.mcpServers["computer-use"].command' "$RUNNER_TEMP/plugin test/computer-use/mcp_config.json")"
+          ./scripts/smoke-mcp.sh --bin "$INSTALLED_BIN"

@@ -1,0 +1,12 @@
+# Normalize line endings so text files are committed and checked out with LF.
+* text=auto eol=lf
+
+# Binary assets and release archives.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.mp4 binary
+*.icns binary
+*.zip binary
+*.tar.gz binary
