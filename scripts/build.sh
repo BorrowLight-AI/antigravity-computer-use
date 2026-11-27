@@ -46,7 +46,10 @@ else
 fi
 
 chmod +x "$ROOT_DIR/bin/ag-cu-mcp"
-codesign --verify --all-architectures "$ROOT_DIR/bin/ag-cu-mcp"
+if ! codesign --verify --all-architectures "$ROOT_DIR/bin/ag-cu-mcp" >/dev/null 2>&1; then
+  codesign --force --sign - --identifier ag-cu-mcp "$ROOT_DIR/bin/ag-cu-mcp"
+  codesign --verify --all-architectures "$ROOT_DIR/bin/ag-cu-mcp"
+fi
 
 echo "Built binary:"
 ls -lh "$ROOT_DIR/bin/ag-cu-mcp"
