@@ -72,8 +72,72 @@ jobs:
           INSTALLED_BIN="$(jq -r '.mcpServers["computer-use"].command' "$RUNNER_TEMP/installed plugin/computer-use/mcp_config.json")"
           ./scripts/smoke-mcp.sh --bin "$INSTALLED_BIN" --expected-version "$RELEASE_VERSION"
 
+  package-windows:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    timeout-minutes: 25
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run tests and package Windows archive
+        id: meta
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          cargo test --manifest-path windows/Cargo.toml
+          ./scripts/package.ps1 -Tag $env:RELEASE_TAG -OutDir out/release
+          $ver = (Get-Content plugin.json -Raw | ConvertFrom-Json).version
+          "version=$ver" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets-windows
+          if-no-files-found: error
+          path: |
+            out/release/*.zip
+            out/release/SHA256SUMS
+
+  verify-bundle-windows:
+    needs: package-windows
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets-windows
+          path: out/download
+
+      - name: Verify checksums, space-safe extraction, and MCP smoke
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.package-windows.outputs.version }}
+        run: |
+          $sumLine = (Get-Content out/download/SHA256SUMS).Trim()
+          $parts = $sumLine -split '\s+'
+          $zipPath = Join-Path out/download $parts[1]
+          $actual = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $parts[0]) { throw "SHA256 mismatch" }
+          $extractDir = "out/Zip with spaces"
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+          Expand-Archive -Path $zipPath -DestinationPath $extractDir -Force
+          $bundleDir = Join-Path $extractDir "antigravity-computer-use-$($env:RELEASE_VERSION)-windows-x64"
+          & (Join-Path $bundleDir "install.ps1") -Check
+          $pluginTarget = Join-Path $env:RUNNER_TEMP "installed plugin\computer-use"
+          & (Join-Path $bundleDir "install.ps1") -PluginDir $pluginTarget
+          $cfg = Get-Content (Join-Path $pluginTarget "mcp_config.json") -Raw | ConvertFrom-Json
+          $installedExe = $cfg.mcpServers.'computer-use'.command
+          python scripts/smoke-mcp.py --bin $installedExe --expected-version $env:RELEASE_VERSION
+
   publish:
-    needs: [package, verify-bundle]
+    needs: [package, verify-bundle, package-windows, verify-bundle-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -81,7 +145,19 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: release-assets
-          path: release-assets
+          path: release-assets-macos
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets-windows
+          path: release-assets-windows
+
+      - name: Merge release assets and SHA256SUMS
+        run: |
+          mkdir -p release-assets
+          cp release-assets-macos/*.tar.gz release-assets-macos/*.zip release-assets/
+          cp release-assets-windows/*.zip release-assets/
+          cat release-assets-macos/SHA256SUMS release-assets-windows/SHA256SUMS > release-assets/SHA256SUMS
 
       - name: Publish GitHub Release
         env:

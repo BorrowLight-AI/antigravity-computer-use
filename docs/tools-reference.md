@@ -1,12 +1,12 @@
 # MCP Tools Reference
 
-All tools are exposed over MCP Stdio (`2025-03-26` and `2024-11-05`) by `ag-cu-mcp` under plugin server name `computer-use_computer-use` (currently backed by native macOS 13.0+; Windows backend planned on the same schema).
+All tools are exposed over MCP Stdio (`2025-03-26` and `2024-11-05`) by `ag-cu-mcp` under plugin server name `computer-use_computer-use` (backed by native Swift on macOS 13.0+ and native Rust on Windows 10/11).
 
 ## Coordinate System
 
-- macOS global coordinates use a **top-left origin** in **logical points** (`CGDisplayBounds`, `CGWindowList`, `AXPosition`, `CGEvent`), consistent across single and multi-monitor setups (including negative origins on secondary displays).
-- `cu_find_text` automatically converts Vision's bottom-left normalized bounding boxes into global logical points.
-- `cu_screenshot` records the captured window/screen `logicalFrame` and scaled pixel dimensions; passing `image_x` / `image_y` to `cu_act` automatically maps screenshot pixels back to global logical points and binds the target app PID/bundle ID.
+- Global coordinates use a **top-left origin** (`CGDisplayBounds` logical points on macOS; `PerMonitorV2` Virtual Screen physical pixels on Windows), consistent across single and multi-monitor setups (including negative origins on secondary displays).
+- `cu_find_text` automatically maps OCR bounding boxes into global screen coordinates.
+- `cu_screenshot` records the captured window/screen `logicalFrame` and scaled pixel dimensions; passing `image_x` / `image_y` to `cu_act` automatically maps screenshot pixels back to global coordinates and binds the target app PID/app ID.
 
 ## Tools
 

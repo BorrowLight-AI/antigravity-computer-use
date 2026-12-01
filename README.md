@@ -1,19 +1,19 @@
 # Antigravity Computer Use
 
-> Ultra-fast, zero-dependency, low-traffic native desktop Computer Use MCP plugin for Antigravity (currently supports **macOS 13.0+**; **Windows** planned).
+> Ultra-fast, zero-dependency, low-traffic native desktop Computer Use MCP plugin for Antigravity (**macOS 13.0+** & **Windows 10/11**).
 
 [中文说明](README.zh-CN.md) · [Documentation](docs/README.md) · [Getting Started](docs/getting-started.md) · [Tools Reference](docs/tools-reference.md)
 
-Antigravity Computer Use gives AI agents direct, low-latency control over native desktop applications through a unified Model Context Protocol (MCP) interface with zero Node.js or Python runtime dependencies. Today it ships a single ~1.7 MB Universal2 (`arm64` + `x86_64`) native Swift binary for macOS, and shares the same 8 `cu_*` tool contracts ready for an upcoming Windows native backend.
+Antigravity Computer Use gives AI agents direct, low-latency control over native desktop applications through a unified Model Context Protocol (MCP) interface with zero Node.js or Python runtime dependencies. It ships a single native binary per platform (~1.7 MB Swift Universal2 on macOS, single zero-dependency Rust `.exe` on Windows) sharing the identical 8 `cu_*` tool contracts.
 
-By default (`AG_CU_INPUT_MODE=auto`), the agent tries silent background Accessibility / targeted-PID controls first (`AXPress`, `AXShowMenu`, `AXValue`, `AXFocused`, and safe single keys) and only falls back to a brief micro-switch with human-first anti-collision yielding, an atomic ~50ms `CGEventTap` isolation window, a persistent smooth AI virtual cursor, and automatic cursor/focus restoration on custom-drawn UIs or pointer gestures. Host operators can set `AG_CU_INPUT_MODE=background` for strict zero-disruption mode.
+By default (`AG_CU_INPUT_MODE=auto`), the agent tries silent background Accessibility / UI Automation controls first (`AXPress`/`AXShowMenu`/`AXValue` on macOS, UIA `Invoke`/`Toggle`/`Value` on Windows) and only falls back to a brief micro-switch with human-first anti-collision yielding, an atomic ~50ms input isolation window (`CGEventTap` / `WH_MOUSE_LL`), a persistent smooth AI virtual cursor, and automatic cursor/focus restoration on custom-drawn UIs or pointer gestures. Host operators can set `AG_CU_INPUT_MODE=background` for strict zero-disruption mode.
 
 ## Platform Support
 
 | Platform | Status | Native Backend |
 | :--- | :--- | :--- |
 | **macOS 13.0+** (`arm64` & `x86_64`) | **Supported** | Swift binary linking `ApplicationServices`, `CoreGraphics`, `ScreenCaptureKit`, `Vision`, `ImageIO`, `AppKit` |
-| **Windows** | **Planned** | Native UI Automation + Windows OCR + Windows Graphics Capture backend sharing identical `cu_*` MCP schemas |
+| **Windows 10/11** (`x64`) | **Supported** | Native Rust binary linking Win32, DWM, COM `IUIAutomation`, WinRT `Windows.Media.Ocr`, `PrintWindow` + `Windows.Graphics.Capture` |
 
 ## What it solves
 
@@ -44,11 +44,15 @@ By default (`AG_CU_INPUT_MODE=auto`), the agent tries silent background Accessib
 
 If you are an AI agent (Antigravity, Claude Code, Codex, etc.) reading this repository on behalf of the user—or if a user asks you *"Install this computer-use plugin from `https://github.com/BorrowLight-AI/antigravity-computer-use`"*—follow these exact steps:
 
-1. **Check platform**: Verify the current host OS. This release currently supports **macOS 13.0+** (`sw_vers`), while **Windows** support is planned. If running on a non-macOS host, inform the user that only macOS 13.0+ is currently supported (Windows planned) and stop.
+1. **Check platform**: Verify the current host OS (macOS 13.0+ via `sw_vers`, or Windows 10/11 x64).
 2. **Choose installation path**:
-   - **If `swiftc` is available (`which swiftc`)**: Clone/enter the repo and run `./scripts/install.sh` (fastest native build) or `./scripts/install.sh --universal` (fat binary).
-   - **If `swiftc` is unavailable**: Download `antigravity-computer-use-<version>-macos-universal.tar.gz` and `SHA256SUMS` from [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases), verify with `shasum -a 256 -c SHA256SUMS`, extract, and run `./install.sh` inside the extracted bundle.
-   - **Guardrails**: **Never** hand-edit `~/.gemini/config/config.json`, and **never** overwrite an already-running `ag-cu-mcp` binary manually (`install.sh` uses content-addressed filenames and atomic replacement safely).
+   - **macOS**:
+     - If `swiftc` is available (`which swiftc`): run `./scripts/install.sh` (or `./scripts/install.sh --universal`).
+     - Otherwise download `antigravity-computer-use-<version>-macos-universal.tar.gz` and `SHA256SUMS` from [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases), verify checksums, extract, and run `./install.sh`.
+   - **Windows**:
+     - If `cargo` is available: run `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1`.
+     - Otherwise download `antigravity-computer-use-<version>-windows-x64.zip` and `SHA256SUMS` from [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases), verify checksums, extract, and run `.\install.ps1`.
+   - **Guardrails**: **Never** hand-edit `~/.gemini/config/config.json`, and **never** overwrite an already-running `ag-cu-mcp` binary manually (`install.sh` / `install.ps1` use content-addressed filenames safely).
 3. **Verify & check permissions**:
    - Run `"$(jq -r '.mcpServers["computer-use"].command' "$HOME/.gemini/config/plugins/computer-use/mcp_config.json")" --self-test` (and `./scripts/smoke-mcp.sh --bin "$(jq -r '.mcpServers["computer-use"].command' "$HOME/.gemini/config/plugins/computer-use/mcp_config.json")"` if inside the repo). Optionally run with `--demo-overlay` to preview the non-activating virtual cursor.
    - If `permissions:` shows `accessibility=false` or `screen_recording=false`, instruct the user to enable **Accessibility** and **Screen & System Audio Recording** in **System Settings → Privacy & Security** for their Antigravity host app.
@@ -67,17 +71,16 @@ cd "antigravity-computer-use-${VERSION}-macos-universal"
 ./install.sh
 ```
 
-### Option 2: Build and Install from Source (macOS 13.0+)
+### Option 2: Build and Install from Source
 
-Requires **macOS 13.0+** and **Xcode Command Line Tools** (`xcode-select --install`; full Xcode is not required):
-
-```bash
-git clone https://github.com/BorrowLight-AI/antigravity-computer-use.git
-cd antigravity-computer-use
-
-# Build Universal2 (arm64 + x86_64) binary and install into ~/.gemini/config/plugins/computer-use/
-./scripts/install.sh --universal
-```
+- **macOS 13.0+** (requires Xcode Command Line Tools):
+  ```bash
+  ./scripts/install.sh --universal
+  ```
+- **Windows 10/11 x64** (requires Rust + MSVC Build Tools):
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1
+  ```
 
 ### Grant OS Privacy Permissions (macOS)
 
@@ -99,15 +102,15 @@ Antigravity Host Agent
   ├── rules/AGENTS.md               (Always-on minimal routing rule)
   ├── skills/computer-use/SKILL.md  (Progressive SOP & inline tool cheat-sheet)
   ├── hooks.json                    (Optional PreToolUse audit gate, disabled by default)
-  └── MCP Stdio ──▶ ag-cu-mcp (Native OS backend; macOS Universal2 today, Windows planned)
-                      ├── L1 AXEngine            (AXUIElement + AXPress + AXShowMenu)
-                      ├── L2 OCREngine           (Local Vision zoned OCR + CJK guard)
-                      ├── L3 ScreenEngine        (ScreenCaptureKit + JPEG + Set-of-Mark + 100px/200px grid)
+  └── MCP Stdio ──▶ ag-cu-mcp (Native OS backend: macOS Swift Universal2 & Windows Rust x64)
+                      ├── L1 AX / UIA Engine     (AXUIElement on macOS / COM IUIAutomation on Windows)
+                      ├── L2 OCREngine           (Apple Vision / WinRT Windows.Media.Ocr + CJK guard)
+                      ├── L3 ScreenEngine        (ScreenCaptureKit / PrintWindow + WGC + Set-of-Mark + 100px/200px grid)
                       ├── InputEngine            (Tiered background-first + UserActivityGuard + VirtualCursorOverlay)
                       └── SafetyGuard            (Blocks sensitive apps, passwords, hotkeys)
 ```
 
-Built-in `SafetyGuard` blocks write actions against `SecurityAgent`, `Keychain Access`, `1Password`, and `Bitwarden`, typing into `AXSecureTextField` password fields, and destructive hotkeys (`cmd+q`, `cmd+option+esc`, `cmd+shift+delete`) unless `confirmed: true` is explicitly supplied after user approval.
+Built-in `SafetyGuard` blocks write actions against sensitive credential managers/prompts (`SecurityAgent`, `Keychain Access`, `1Password`, `Bitwarden`, `KeePassXC`, `CredentialUIBroker`), typing into password fields (`AXSecureTextField` / `UIA_Password`), and destructive hotkeys (`cmd+q`, `cmd+option+esc`, `cmd+shift+delete`, `alt+f4`, `ctrl+alt+delete`, `win+l`, `shift+delete`) unless `confirmed: true` is explicitly supplied after user approval.
 
 ## Documentation
 

@@ -1,35 +1,32 @@
 # Development Guide
 
-> Current native implementation targets **macOS 13.0+** (`Swift 5.10`); future **Windows** backend implementations will share the same `cu_*` MCP schemas and smoke contracts.
+> Native implementations target **macOS 13.0+** (`Swift 5.10` in `Sources/`) and **Windows 10/11** (`Rust` in `windows/`), sharing the exact same `cu_*` MCP schemas and cross-platform `scripts/smoke-mcp.py` contract.
 
 ## Repository Structure
 
 ```text
-├── Package.swift                 # Swift 5.10 manifest, macOS 13.0+, zero external deps
-├── Sources/
-│   ├── CuCore/                   # Core library (MCPServer, AX/OCR/Screen/Input engines, UserActivityGuard, VirtualCursorOverlay, SafetyGuard)
-│   ├── ag-cu-mcp/main.swift      # Thin stdio MCP binary + AppKit accessory overlay entrypoint
-│   └── ag-cu-tests/main.swift    # Zero-XCTest behavior test suite (29 tests)
+├── Package.swift                 # macOS Swift 5.10 manifest, zero external deps
+├── Sources/                      # macOS native implementation + 29 tests
+├── windows/                      # Windows native Rust implementation (Cargo + windows-rs)
+│   ├── Cargo.toml
+│   └── src/                      # MCPServer, UIA/OCR/Screen/Input engines, hooks, overlay, unit tests
 ├── plugin.json                   # Antigravity plugin manifest
 ├── mcp_config.json               # Plugin-relative MCP launch configuration
 ├── rules/AGENTS.md               # Minimal always-on routing rules
 ├── skills/computer-use/SKILL.md  # Progressive SOP & inline tool cheat-sheet
-├── hooks.json & hooks/           # Optional PreToolUse audit hook (disabled by default)
+├── hooks.json & hooks/           # Optional PreToolUse audit hooks (.sh + .ps1, disabled by default)
 ├── scripts/
-│   ├── build.sh                  # Native or --universal release build
-│   ├── install.sh                # Atomic versioned local plugin installer
-│   ├── smoke-mcp.sh              # End-to-end MCP stdio contract & SafetyGuard smoke test
-│   └── package.sh                # Self-contained release archive builder (.tar.gz/.zip + SHA256SUMS)
-└── .github/workflows/            # CI & Release pipelines
+│   ├── build.sh / build.ps1      # Native release builds (macOS Universal2 / Windows x64)
+│   ├── install.sh / install.ps1  # Atomic versioned local plugin installers
+│   ├── smoke-mcp.sh / smoke-mcp.py # Cross-platform MCP stdio contract & SafetyGuard smoke tests
+│   └── package.sh / package.ps1  # Release archive builders + SHA256SUMS
+└── .github/workflows/            # CI & Release pipelines (macOS + Windows)
 ```
 
 ## Running Tests
 
-No full Xcode installation is required; the test suite compiles and runs with standard Xcode Command Line Tools:
-
-```bash
-swift run ag-cu-tests
-```
+- **macOS**: `swift run ag-cu-tests`
+- **Windows**: `cargo test --manifest-path windows/Cargo.toml`
 
 ## Building
 

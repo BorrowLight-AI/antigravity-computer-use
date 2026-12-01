@@ -1,19 +1,19 @@
 # Antigravity Computer Use
 
-> 极轻量、超低延迟、零外部依赖、极省流量的原生桌面 Computer Use MCP 插件，专为 Antigravity 打造（当前支持 **macOS 13.0+**，**Windows** 计划中）。
+> 极轻量、超低延迟、零外部依赖、极省流量的原生桌面 Computer Use MCP 插件，专为 Antigravity 打造（支持 **macOS 13.0+** 与 **Windows 10/11**）。
 
 [English](README.md) · [文档导航](docs/README.md) · [快速开始](docs/getting-started.md) · [工具参考](docs/tools-reference.md)
 
-Antigravity Computer Use 通过统一的 Model Context Protocol (MCP) 接口，为 AI Agent 提供对原生桌面应用的低延迟控制能力，**不依赖任何第三方库、Node.js 或 Python 运行时**。当前版本提供单一 ~1.7 MB 的 macOS Universal2（`arm64` + `x86_64`）原生 Swift 二进制；全套 8 个 `cu_*` 工具契约已按平台无关设计，为后续接入 Windows 原生后端做好准备。
+Antigravity Computer Use 通过统一的 Model Context Protocol (MCP) 接口，为 AI Agent 提供对原生桌面应用的低延迟控制能力，**不依赖任何第三方库、Node.js 或 Python 运行时**。按平台提供单一原生可执行文件（macOS 为 ~1.7 MB Universal2 Swift 二进制，Windows 为单一零依赖 Rust `.exe`），共享完全一致的 8 个 `cu_*` 工具契约。
 
-默认采用 **智能分级模式（`AG_CU_INPUT_MODE=auto`）**：所有支持无障碍或定向投递的动作（`click`、`right_click` 的 `AXShowMenu`、`type` 及安全单键 `key`，覆盖 `@eN`、`@tN` OCR 与截图坐标）一律优先纯后台静默执行，不碰鼠标与焦点；仅当遇到自绘界面或拖拽/滚轮需要降级时，才启用人类操作礼让、~50ms 原子 `CGEventTap` 防撞车、常驻平滑 AI 虚拟鼠标与目标屏毛玻璃 HUD，并在结束后立即归还鼠标与原前台窗口。如需绝对锁死零抢占，可配置 `AG_CU_INPUT_MODE=background`。
+默认采用 **智能分级模式（`AG_CU_INPUT_MODE=auto`）**：所有支持无障碍/UI 自动化的动作优先纯后台静默执行，不碰鼠标与焦点；仅当遇到自绘界面或拖拽/滚轮需要降级时，才启用人类操作礼让、~50ms 原子防撞车窗口（macOS `CGEventTap` / Windows `WH_MOUSE_LL`）、常驻平滑 AI 虚拟鼠标与目标屏状态胶囊，并在结束后立即归还鼠标与原前台窗口。如需绝对锁死零抢占，可配置 `AG_CU_INPUT_MODE=background`。
 
 ## 平台支持情况
 
 | 平台 | 当前状态 | 原生后端实现 |
 | :--- | :--- | :--- |
 | **macOS 13.0+**（`arm64` 与 `x86_64`） | **已支持** | 单一 Swift 原生二进制，直接链接 `ApplicationServices`、`CoreGraphics`、`ScreenCaptureKit`、`Vision`、`ImageIO`、`AppKit` |
-| **Windows** | **计划中** | 计划基于原生 UI Automation + Windows OCR + Windows Graphics Capture 实现，完全复用同一套 `cu_*` MCP 协议 |
+| **Windows 10/11**（`x64`） | **已支持** | 单一 Rust 原生 `.exe`，直接调用 Win32、DWM、COM `IUIAutomation`、WinRT `Windows.Media.Ocr`、`PrintWindow` + `Windows.Graphics.Capture` |
 
 ## 核心优势
 
@@ -44,11 +44,15 @@ Antigravity Computer Use 通过统一的 Model Context Protocol (MCP) 接口，�
 
 如果你是代表用户读取本仓库的 AI 智能体（如 Antigravity、Claude Code、Codex 等），或者用户对你说 *“帮我从 `https://github.com/BorrowLight-AI/antigravity-computer-use` 安装这个 computer-use 插件”*，请按以下步骤自动接入：
 
-1. **检查系统环境**：确认当前宿主机操作系统。本版本目前已支持 **macOS 13.0+**（可通过 `sw_vers` 检查），**Windows** 支持正在规划中。若当前不是 macOS，请明确告知用户目前仅发布了 macOS 13.0+ 原生后端（Windows 计划中）并停止。
+1. **检查系统环境**：确认当前宿主机操作系统（macOS 13.0+ 或 Windows 10/11 x64）。
 2. **选择安装路径**：
-   - **若本机已有 `swiftc`（`which swiftc`）**：进入仓库目录运行 `./scripts/install.sh`（本机架构极速编译）或 `./scripts/install.sh --universal`（双架构胖二进制）。
-   - **若本机无 `swiftc`**：从 [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases) 下载 `antigravity-computer-use-<version>-macos-universal.tar.gz` 与 `SHA256SUMS`，运行 `shasum -a 256 -c SHA256SUMS` 校验后解压，并运行包内 `./install.sh`。
-   - **安全护栏**：**禁止**手动编辑 `~/.gemini/config/config.json`，也**不要**手动覆写正在运行中的 `ag-cu-mcp` 二进制（安装脚本已自带内容寻址命名与原子 `mv` 替换）。
+   - **macOS**：
+     - 若本机已有 `swiftc`：进入仓库目录运行 `./scripts/install.sh`（或 `./scripts/install.sh --universal`）。
+     - 若无 `swiftc`：从 [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases) 下载 `antigravity-computer-use-<version>-macos-universal.tar.gz` 与 `SHA256SUMS`，校验解压后运行 `./install.sh`。
+   - **Windows**：
+     - 若本机已有 `cargo`：进入仓库目录运行 `powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1`。
+     - 若无 `cargo`：从 [GitHub Releases](https://github.com/BorrowLight-AI/antigravity-computer-use/releases) 下载 `antigravity-computer-use-<version>-windows-x64.zip` 与 `SHA256SUMS`，校验解压后运行 `.\install.ps1`。
+   - **安全护栏**：**禁止**手动编辑 `~/.gemini/config/config.json`，也**不要**手动覆写正在运行中的 `ag-cu-mcp` 二进制（安装脚本已自带内容寻址命名与安全替换）。
 3. **自检与权限确认**：
    - 运行 `"$(jq -r '.mcpServers["computer-use"].command' "$HOME/.gemini/config/plugins/computer-use/mcp_config.json")" --self-test`（如果在源码仓库内可加跑 `./scripts/smoke-mcp.sh --bin "$(jq -r '.mcpServers["computer-use"].command' "$HOME/.gemini/config/plugins/computer-use/mcp_config.json")"`）。也可附加 `--demo-overlay` 在屏幕上预览无焦点虚拟鼠标效果。
    - 若输出显示 `accessibility=false` 或 `screen_recording=false`，立即引导用户前往 **系统设置 → 隐私与安全性**，为 Antigravity 宿主应用开启**辅助功能**与**录屏与系统录音**权限。
@@ -67,17 +71,16 @@ cd "antigravity-computer-use-${VERSION}-macos-universal"
 ./install.sh
 ```
 
-### 方式二：从源码编译安装（macOS 13.0+）
+### 方式二：从源码编译安装
 
-需要 **macOS 13.0+** 与 **Xcode Command Line Tools**（`xcode-select --install`，**无需**安装完整版 Xcode）：
-
-```bash
-git clone https://github.com/BorrowLight-AI/antigravity-computer-use.git
-cd antigravity-computer-use
-
-# 编译 Universal2 (arm64 + x86_64) 二进制并安装到 ~/.gemini/config/plugins/computer-use/
-./scripts/install.sh --universal
-```
+- **macOS 13.0+**（需要 Xcode Command Line Tools）：
+  ```bash
+  ./scripts/install.sh --universal
+  ```
+- **Windows 10/11 x64**（需要 Rust 与 MSVC 构建工具）：
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1
+  ```
 
 ### 开启系统隐私权限（macOS）
 
@@ -99,15 +102,15 @@ Antigravity Host Agent
   ├── rules/AGENTS.md               (常驻极简路由规则)
   ├── skills/computer-use/SKILL.md  (按需渐进加载 SOP 与内联速查表)
   ├── hooks.json                    (可选 PreToolUse 审计钩子，默认关闭)
-  └── MCP Stdio ──▶ ag-cu-mcp (原生系统后端；当前 macOS Universal2，Windows 计划中)
-                      ├── L1 AXEngine            (AXUIElement + AXPress + AXShowMenu)
-                      ├── L2 OCREngine           (本地 Vision 分区识字 + CJK 防乱码)
-                      ├── L3 ScreenEngine        (ScreenCaptureKit + JPEG + Set-of-Mark + 100px/200px 网格)
+  └── MCP Stdio ──▶ ag-cu-mcp (原生系统后端：macOS Swift Universal2 与 Windows Rust x64)
+                      ├── L1 AX / UIA 引擎       (macOS AXUIElement / Windows COM IUIAutomation)
+                      ├── L2 OCR 引擎            (Apple Vision / WinRT Windows.Media.Ocr + CJK 防乱码)
+                      ├── L3 截屏引擎            (ScreenCaptureKit / PrintWindow + WGC + Set-of-Mark + 100px/200px 网格)
                       ├── InputEngine            (后台优先 + UserActivityGuard + VirtualCursorOverlay)
                       └── SafetyGuard            (拦截敏感应用、密码框与高危快捷键)
 ```
 
-内置 `SafetyGuard` 默认拦截对 `SecurityAgent`、`Keychain Access`、`1Password`、`Bitwarden` 的写入、向 `AXSecureTextField` 密码框输入，以及高危快捷键（`cmd+q`、`cmd+option+esc`、`cmd+shift+delete`），仅在用户明确授权并传入 `confirmed: true` 时放行。
+内置 `SafetyGuard` 默认拦截对 `SecurityAgent`、`Keychain Access`、`1Password`、`Bitwarden`、`KeePassXC`、`CredentialUIBroker` 的写入、向密码框（`AXSecureTextField` / `UIA_Password`）输入，以及高危快捷键（`cmd+q`、`cmd+option+esc`、`cmd+shift+delete`、`alt+f4`、`ctrl+alt+delete`、`win+l`、`shift+delete`），仅在用户明确授权并传入 `confirmed: true` 时放行。
 
 ## 文档导航
 

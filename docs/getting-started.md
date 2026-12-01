@@ -1,13 +1,33 @@
 # Getting Started
 
-> Currently supports **macOS 13.0+** (`arm64` & `x86_64`). **Windows** support is planned on the same MCP tool schema.
+> Supports **macOS 13.0+** (`arm64` & `x86_64`) and **Windows 10/11** (`x64`) on the same 8-tool `cu_*` MCP contract.
 
 ## System Requirements
 
-- **OS**: macOS 13.0 (Ventura) or newer (`SCScreenshotManager` on macOS 14+, automatic `SCStream` single-frame fallback on macOS 13).
-- **CPU**: Apple Silicon (`arm64`) or Intel (`x86_64`) via Universal2 binary.
+- **macOS**: macOS 13.0 (Ventura) or newer (`arm64` or `x86_64`). Source builds require Xcode Command Line Tools (`xcode-select --install`), `jq`, and Python 3.
+- **Windows**: Windows 10 (1903+) / Windows 11 (`x64`). Source builds require Rust (`cargo` + MSVC Build Tools) and Python 3 for smoke checks.
 - **Host**: Antigravity (IDE, CLI, or Desktop App) or any MCP client supporting Stdio transport.
-- **For building from source only**: Xcode Command Line Tools (`xcode-select --install`), `jq`, and Python 3. Full Xcode is not required.
+
+## Installing on Windows
+
+### From Release Archive
+1. Download `antigravity-computer-use-<version>-windows-x64.zip` and `SHA256SUMS` from GitHub Releases.
+2. Verify checksum (`Get-FileHash` against `SHA256SUMS`), extract the zip, and run:
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Check
+   powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+   ```
+
+### From Source (Windows)
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+Notes for Windows:
+- **No TCC prompts**: Accessibility (UI Automation) and screen capture work out of the box without manual Privacy settings.
+- **UIPI / Elevated Windows**: If a target window runs as Administrator while Antigravity is non-elevated, Windows UIPI blocks synthetic input to that window; `cu_status` reports `elevated=false` and actions fail cleanly with an actionable message.
+- **Windows OCR Language Packs**: `cu_find_text` uses WinRT `Windows.Media.Ocr`. If an OCR language pack is missing, install it via PowerShell:
+  `Add-WindowsCapability -Online -Name "Language.OCR~~~zh-CN~0.0.1.0"`.
 
 ## Installing from a Release Archive
 

@@ -4,5 +4,6 @@
 bin/
 dist/
 out/
+windows/target/
 *.xcodeproj
 *.xcworkspace

@@ -50,3 +50,53 @@ jobs:
           "$BUNDLE_DIR/install.sh" --plugin-dir "$RUNNER_TEMP/plugin test/computer-use"
           INSTALLED_BIN="$(jq -r '.mcpServers["computer-use"].command' "$RUNNER_TEMP/plugin test/computer-use/mcp_config.json")"
           ./scripts/smoke-mcp.sh --bin "$INSTALLED_BIN"
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Validate JSON manifests and version alignment
+        shell: pwsh
+        run: |
+          $plugin = Get-Content plugin.json -Raw | ConvertFrom-Json
+          $null = Get-Content mcp_config.json -Raw | ConvertFrom-Json
+          $null = Get-Content hooks.json -Raw | ConvertFrom-Json
+          $ver = $plugin.version
+          Write-Host "plugin.json version: $ver"
+          if (-not (Select-String -Path windows/Cargo.toml -Pattern "version = `"$ver`"" -Quiet)) { throw "Cargo.toml version mismatch" }
+          if (-not (Select-String -Path windows/src/mcp_server.rs -Pattern "SERVER_VERSION: &str = `"$ver`"" -Quiet)) { throw "mcp_server.rs version mismatch" }
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path windows/Cargo.toml
+
+      - name: Build Windows release binary
+        shell: pwsh
+        run: ./scripts/build.ps1
+
+      - name: Run cross-platform MCP stdio smoke tests
+        run: python scripts/smoke-mcp.py --bin bin/ag-cu-mcp.exe
+
+      - name: Package release archive and verify installer
+        shell: pwsh
+        run: |
+          ./scripts/package.ps1 -OutDir out/dist
+          $sumLine = (Get-Content out/dist/SHA256SUMS).Trim()
+          $parts = $sumLine -split '\s+'
+          $actual = (Get-FileHash -Path (Join-Path out/dist $parts[1]) -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $parts[0]) { throw "SHA256 mismatch: $actual != $($parts[0])" }
+          $extractDir = "out/extract with spaces"
+          New-Item -ItemType Directory -Path $extractDir -Force | Out-Null
+          Expand-Archive -Path (Join-Path out/dist $parts[1]) -DestinationPath $extractDir -Force
+          $bundleDir = (Get-ChildItem -Path $extractDir -Directory | Select-Object -First 1).FullName
+          & (Join-Path $bundleDir "install.ps1") -Check
+          $pluginTarget = Join-Path $env:RUNNER_TEMP "plugin test\computer-use"
+          & (Join-Path $bundleDir "install.ps1") -PluginDir $pluginTarget
+          $cfg = Get-Content (Join-Path $pluginTarget "mcp_config.json") -Raw | ConvertFrom-Json
+          $installedExe = $cfg.mcpServers.'computer-use'.command
+          python scripts/smoke-mcp.py --bin $installedExe
