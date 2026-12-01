@@ -10,7 +10,7 @@ let app = NSApplication.shared
 let args = CommandLine.arguments
 if args.contains("--version") {
     app.setActivationPolicy(.prohibited)
-    print("ag-cu-mcp 0.1.0")
+    print("ag-cu-mcp 0.2.0")
     exit(0)
 }
 

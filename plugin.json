@@ -1,7 +1,7 @@
 {
   "name": "computer-use",
   "displayName": "Computer Use (Native Desktop)",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Ultra-fast, zero-dependency native desktop computer use MCP plugin with Accessibility/UI Automation tree, local OCR, coordinate-grid capture, user-yield, and AI virtual cursor (macOS 13.0+ & Windows 10/11).",
   "author": "Antigravity Computer Use Contributors",
   "suggestedPrompts": [

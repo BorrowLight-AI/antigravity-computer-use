@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-01
+
+### Added
+
+- **Native Windows 10/11 (`x64`) Rust backend (`windows/`)**: Zero-dependency single `ag-cu-mcp.exe` binary (~1.6 MB) sharing the exact 8 `cu_*` MCP tool contracts with macOS:
+  - `PerMonitorV2` DPI awareness across multi-monitor setups, DWM `DWMWA_CLOAKED` / `DWMWA_EXTENDED_FRAME_BOUNDS` window bounds, UWP `ApplicationFrameHost` unwrapping, UIPI elevation detection, and `ShellExecuteExW` background app launching.
+  - **L1 (`cu_ui_tree` / `cu_read_element`)**: Dedicated MTA COM `IUIAutomation` worker with `IUIAutomationCacheRequest` bulk traversal, compact role mapping, `auto_ocr` fallback, and background UIA Pattern (`Invoke`/`Toggle`/`SelectionItem`/`ExpandCollapse`/`Value`) execution.
+  - **L2 (`cu_find_text`)**: On-device WinRT `Windows.Media.Ocr` with `zone` sub-region cropping, CJK inter-character space cleanup, and language pack detection/fallback.
+  - **L3 (`cu_screenshot`)**: Background `PrintWindow(PW_RENDERFULLCONTENT)` with `Windows.Graphics.Capture` fallback, `BitBlt` screen/region capture, `@eN` Set-of-Mark overlays, `100px`/`200px` coordinate grid, JPEG encoding, and SHA-256 deduplication.
+  - **Tiered input, anti-collision & virtual cursor**: Virtual-desktop `SendInput`, `KEYEVENTF_UNICODE` + safe clipboard paste, `WH_MOUSE_LL` / `WH_KEYBOARD_LL` human-yield & `Esc` emergency abort, `SafetyGuard` rules for Windows credential prompts/password managers/hotkeys, and capture-excluded (`WDA_EXCLUDEFROMCAPTURE`) layered virtual cursor + status pill overlay.
+- **Cross-platform tooling, hooks & CI/Release**:
+  - Windows PowerShell scripts (`scripts/build.ps1`, `scripts/install.ps1`, `scripts/package.ps1`), `hooks/safety-guard.ps1`, and shared `scripts/smoke-mcp.py` contract test.
+  - Updated `rules/AGENTS.md`, `skills/computer-use/SKILL.md`, `docs/`, and `.github/workflows/{ci,release}.yml` for macOS + Windows dual-platform CI and release artifacts.
+
 ## [0.1.0] - 2026-11-27
 
 ### Added

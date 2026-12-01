@@ -47,7 +47,7 @@ Note: In Command Line Tools-only environments without `xcbuild`, `scripts/build.
 ./scripts/smoke-mcp.sh
 
 # Produce release archives and checksums in dist/
-./scripts/package.sh --tag v0.1.0
+./scripts/package.sh --tag v0.2.0
 ```
 
 ## CI & Release Pipelines

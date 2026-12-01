@@ -65,7 +65,7 @@ Antigravity Computer Use 通过统一的 Model Context Protocol (MCP) 接口，�
 
 ```bash
 shasum -a 256 -c SHA256SUMS
-VERSION=0.1.0
+VERSION=0.2.0
 tar -xzf "antigravity-computer-use-${VERSION}-macos-universal.tar.gz"
 cd "antigravity-computer-use-${VERSION}-macos-universal"
 ./install.sh

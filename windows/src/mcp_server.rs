@@ -15,7 +15,7 @@ use crate::user_activity_guard;
 use crate::virtual_cursor;
 use crate::window_engine;
 
-pub const SERVER_VERSION: &str = "0.1.0";
+pub const SERVER_VERSION: &str = "0.2.0";
 const SUPPORTED_PROTOCOLS: &[&str] = &["2025-03-26", "2024-11-05"];
 
 pub fn run() {

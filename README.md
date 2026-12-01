@@ -65,7 +65,7 @@ If you are an AI agent (Antigravity, Claude Code, Codex, etc.) reading this repo
 
 ```bash
 shasum -a 256 -c SHA256SUMS
-VERSION=0.1.0
+VERSION=0.2.0
 tar -xzf "antigravity-computer-use-${VERSION}-macos-universal.tar.gz"
 cd "antigravity-computer-use-${VERSION}-macos-universal"
 ./install.sh

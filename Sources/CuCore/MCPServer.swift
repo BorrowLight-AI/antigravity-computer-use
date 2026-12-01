@@ -52,7 +52,7 @@ public enum MCPServer {
                     ],
                     "serverInfo": [
                         "name": "computer-use",
-                        "version": "0.1.0"
+                        "version": "0.2.0"
                     ]
                 ]
             ]
